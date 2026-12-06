@@ -223,6 +223,19 @@ input:focus,select:focus,textarea:focus{border-color:#6ee7ef}
   .bg-orb,.login-bg .bg-orb{left:-10vw;bottom:-22vh;width:min(30vw,75vh)}
 }
 @media print{@page{size:80mm auto;margin:0}html,body{width:80mm;background:#fff!important}body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:80mm}.no-print{display:none!important}}
+
+/* ---- Apple-style touch layer (HIG: 44pt targets, instant press feedback,
+   no hover motion on touch screens, no zoom-on-focus, reduced motion) ---- */
+*{-webkit-tap-highlight-color:transparent}
+button,.btn{touch-action:manipulation;min-height:44px;transition:transform .16s ease-out,opacity .16s ease-out}
+button:active,.btn:active{transform:scale(.97);opacity:.85;transition-duration:0s}
+button:disabled,.btn:disabled{transform:none;opacity:.4}
+input,select,textarea{font-size:16px}
+input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important}button:active,.btn:active{transform:none}}
+@media (hover:none){.card:hover{transform:none;box-shadow:none;border-color:var(--line)}}
+.barbtn,.navbtn{touch-action:manipulation;min-height:44px;transition:transform .16s ease-out,opacity .16s ease-out}
+.barbtn:active,.navbtn:active,.card:active{transform:scale(.97);opacity:.85;transition-duration:0s}
 </style>
 </head>
 <body>

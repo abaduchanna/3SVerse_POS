@@ -1,0 +1,161 @@
+name: Mac, Linux & iOS
+
+# Separate from the Windows and Android builds on purpose: a missing Mac runner
+# or a failed port must never hold those back. Files are added to the pos-v
+# release that the Windows build has just made.
+on:
+  workflow_run:
+    workflows: ["Build 3S Verse POS Windows EXE"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  desktop:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Intel on purpose: it also runs on Apple-silicon Macs (Rosetta), and
+          # Apple-silicon runners were not available on Dec 22-23.
+          - { os: macOS, runner: macos-15-intel }
+          - { os: Linux, runner: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+
+      # Same protection as the Windows build. The bytecode only runs on the
+      # system it was compiled on, so it is compiled here, not copied over.
+      - name: Protect application sources
+        run: |
+          node protect.js prepare
+          ELECTRON_RUN_AS_NODE=1 npx electron compile.js
+          node protect.js finish
+
+      - name: Pack the app
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            npx electron-builder --mac --x64 --dir --publish never -c.mac.icon=renderer/assets/icon-512.png -c.mac.identity=null
+            app=$(ls -d dist/mac*/*.app); codesign --force --deep -s - "$app"
+            echo "APP=$app" >> "$GITHUB_ENV"
+          else
+            npx electron-builder --linux --x64 --dir --publish never -c.linux.icon=renderer/assets/icon-512.png -c.linux.category=Office
+          fi
+
+      - name: Start the packaged app
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            "$(ls "$APP"/Contents/MacOS/*)" > app.log 2>&1 &
+          else
+            sudo apt-get update -q && sudo apt-get install -y -q xvfb imagemagick
+            export DISPLAY=:99; Xvfb :99 -screen 0 1440x900x24 & sleep 2
+            DISPLAY=:99 dist/linux-unpacked/3sverse-pos --no-sandbox > app.log 2>&1 &
+          fi
+          pid=$!
+          sleep 20
+          if [ "$RUNNER_OS" = macOS ]; then screencapture -x screen.png || true; else DISPLAY=:99 import -window root screen.png || true; fi
+          cat app.log
+          kill -0 $pid || { echo "::error::The app closed during startup"; exit 1; }
+          kill $pid
+
+      - name: Keep the startup screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-${{ matrix.os }}
+          path: |
+            screen.png
+            app.log
+          retention-days: 5
+          if-no-files-found: ignore
+
+      - name: Package and add to the release
+        run: |
+          tag="pos-v$(node -p "require('./package.json').version")"
+          if [ "$RUNNER_OS" = macOS ]; then
+            out=3SVerse-POS-macOS.dmg
+            mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+            hdiutil create -volname "3SVerse POS" -srcfolder dmg -ov -format UDZO "$out"
+          else
+            out=3SVerse-POS-Linux-x64.AppImage
+            npx electron-builder --linux AppImage --x64 --prepackaged dist/linux-unpacked --publish never -c.linux.icon=renderer/assets/icon-512.png -c.linux.category=Office
+            mv dist/*.AppImage "$out"
+          fi
+          gh release upload "$tag" "$out" --clobber
+
+  ios:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: iOS
+    runs-on: macos-15-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Assemble the Capacitor app from phone/
+        run: |
+          set -e
+          mkdir -p capapp/www && cp -r phone/* capapp/www/ && cd capapp
+          echo '{"name":"threesverse-pos","version":"1.0.0","devDependencies":{"@capacitor/cli":"^6.1.2"},"dependencies":{"@capacitor/core":"^6.1.2","@capacitor/ios":"^6.1.2"}}' > package.json
+          echo '{"appId":"com.threesverse.pos","appName":"3S Verse POS","webDir":"www"}' > capacitor.config.json
+          npm install
+          npx --yes cap add ios
+          mkdir -p assets
+          cp www/assets/icon-only.png assets/icon-only.png
+          npx --yes @capacitor/assets generate --ios --iconBackgroundColor '#07060B' --iconBackgroundColorDark '#07060B' --splashBackgroundColor '#07060B' --splashBackgroundColorDark '#07060B'
+          P=ios/App/App/Info.plist
+          V=$(node -p "require('../package.json').version")
+          plutil -replace NSCameraUsageDescription -string "The camera scans product barcodes." "$P"
+          plutil -replace CFBundleShortVersionString -string "$V" "$P"
+
+      - name: Build for the simulator and for iPhone
+        run: |
+          cd capapp/ios/App
+          b() { xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk "$1" -destination "$2" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet build; }
+          b iphonesimulator "generic/platform=iOS Simulator"
+          b iphoneos "generic/platform=iOS"
+
+      - name: Start the app in the iPhone simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')))")
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" > /dev/null
+          xcrun simctl install "$id" capapp/ios/App/dd/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$id" com.threesverse.pos
+          sleep 25
+          xcrun simctl io "$id" screenshot screen.png
+          xcrun simctl spawn "$id" launchctl list | grep com.threesverse.pos
+
+      - name: Keep the startup screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-iOS
+          path: screen.png
+          retention-days: 5
+          if-no-files-found: ignore
+
+      # Unsigned: an App Store or TestFlight build needs an Apple Developer account.
+      - name: Package the IPA and add it to the release
+        run: |
+          mkdir Payload && cp -R capapp/ios/App/dd/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry 3SVerse-POS-iOS.ipa Payload
+          gh release upload "pos-v$(node -p "require('./package.json').version")" 3SVerse-POS-iOS.ipa --clobber

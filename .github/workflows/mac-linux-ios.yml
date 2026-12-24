@@ -37,6 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node check-ui.js
       - run: npm install
 
       # Same protection as the Windows build. The bytecode only runs on the
@@ -110,6 +111,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node check-ui.js
 
       - name: Assemble the Capacitor app from phone/
         run: |

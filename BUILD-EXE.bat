@@ -1,8 +1,8 @@
 @echo off
-title 3S Verse POS - Build the .exe
+title GallaGuru - Build the .exe
 color 0a
 echo ============================================================
-echo          3S Verse POS System  -  Building Windows .exe
+echo          GallaGuru  -  Building Windows .exe
 echo ============================================================
 echo.
 where node >nul 2>nul
@@ -37,8 +37,8 @@ if %errorlevel% neq 0 ( echo  [X] Build failed. & pause & exit /b )
 echo.
 echo ============================================================
 echo   DONE! Your installer is in the "dist" folder:
-echo     - 3SVerse-POS-Setup-1.0.0.exe       (installer)
-echo     - 3SVerse-POS-Portable-1.0.0.exe    (no install needed)
+echo     - GallaGuru-Setup-1.0.0.exe       (installer)
+echo     - GallaGuru-Portable-1.0.0.exe    (no install needed)
 echo   Source code is protected: the app ships as V8 bytecode only.
 echo ============================================================
 explorer dist

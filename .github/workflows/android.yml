@@ -1,4 +1,4 @@
-name: Build 3S Verse POS Android APK
+name: Build GallaGuru Android APK
 on:
   push:
   workflow_dispatch: {}
@@ -40,7 +40,7 @@ jobs:
           cp -r phone/* capapp/www/
           cd capapp
           echo '{"name":"threesverse-pos","version":"1.0.0","devDependencies":{"@capacitor/cli":"^6.1.2"},"dependencies":{"@capacitor/core":"^6.1.2","@capacitor/android":"^6.1.2"}}' > package.json
-          echo '{"appId":"com.threesverse.pos","appName":"3S Verse POS","webDir":"www","server":{"androidScheme":"https"}}' > capacitor.config.json
+          echo '{"appId":"com.threesverse.pos","appName":"GallaGuru","webDir":"www","server":{"androidScheme":"https"}}' > capacitor.config.json
           npm install
           npx --yes cap add android
           mkdir -p assets
@@ -68,7 +68,7 @@ jobs:
       - name: Rename APK for release
         run: |
           mkdir -p rel
-          cp capapp/android/app/build/outputs/apk/debug/app-debug.apk "rel/3SVerse-POS-Android.apk"
+          cp capapp/android/app/build/outputs/apk/debug/app-debug.apk "rel/GallaGuru-Android.apk"
           ls -la rel/
 
       - name: Attach APK to release
@@ -77,13 +77,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: pos-v${{ env.VERSION }}
-          name: 3S Verse POS v${{ env.VERSION }}
+          name: GallaGuru v${{ env.VERSION }}
           body: |
+            3SVerse POS is now called GallaGuru. On Windows, install it over the old
+            version; your shop data, Google Drive folder and backups stay where they are.
+
+            **Android:** this APK does not install over an earlier one, because each build has a
+            different signing key. Export a backup in the app before you uninstall the old version,
+            then restore it in the new one.
+
             Automated build of commit ${{ github.sha }}.
 
-            - `3SVerse-POS-Setup.exe` - Windows installer (NSIS)
-            - `3SVerse-POS-Portable.exe` - Windows portable, no install needed
-            - `3SVerse-POS-Android.apk` - Android app (side-load)
-          files: rel/3SVerse-POS-Android.apk
+            - `GallaGuru-Setup.exe` - Windows installer (NSIS)
+            - `GallaGuru-Portable.exe` - Windows portable, no install needed
+            - `GallaGuru-Android.apk` - Android app (side-load)
+          files: rel/GallaGuru-Android.apk
           allow_updates: true
           make_latest: true

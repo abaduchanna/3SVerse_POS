@@ -1,6 +1,6 @@
 {
   "appId": "com.threesverse.pos",
-  "appName": "3S Verse POS",
+  "appName": "GallaGuru",
   "webDir": "www",
   "server": {
     "androidScheme": "https"

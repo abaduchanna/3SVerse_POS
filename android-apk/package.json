@@ -2,7 +2,7 @@
   "name": "threesverse-pos-android",
   "version": "1.0.0",
   "private": true,
-  "description": "3S Verse POS - Android wrapper (Capacitor)",
+  "description": "GallaGuru - Android wrapper (Capacitor)",
   "devDependencies": {
     "@capacitor/cli": "^6.1.2"
   },

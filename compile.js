@@ -1,5 +1,5 @@
 /*
- * 3S Verse POS - compile the application snapshots to V8 bytecode.
+ * GallaGuru - compile the application snapshots to V8 bytecode.
  * MUST run under Electron (npx electron compile.js) so the .jsc files
  * match the V8 version of the packaged runtime.
  * Developed by www.3SVerse.com

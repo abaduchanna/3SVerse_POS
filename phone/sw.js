@@ -1,4 +1,4 @@
-/* 3S Verse POS Mobile - minimal service worker (offline shell) */
+/* GallaGuru Mobile - minimal service worker (offline shell) */
 const C = '3sverse-phone-v1';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['.', 'index.html', 'manifest.webmanifest', 'icon.svg']).catch(()=>{}))); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });

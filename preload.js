@@ -1,4 +1,4 @@
-/* 3S Verse POS - preload bridge */
+/* GallaGuru - preload bridge */
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('novapos', {
   isElectron: true,

@@ -5,7 +5,7 @@ name: Mac, Linux & iOS
 # release that the Windows build has just made.
 on:
   workflow_run:
-    workflows: ["Build 3S Verse POS Windows EXE"]
+    workflows: ["Build GallaGuru Windows EXE"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -89,11 +89,11 @@ jobs:
         run: |
           tag="pos-v$(node -p "require('./package.json').version")"
           if [ "$RUNNER_OS" = macOS ]; then
-            out=3SVerse-POS-macOS.dmg
+            out=GallaGuru-macOS.dmg
             mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
-            hdiutil create -volname "3SVerse POS" -srcfolder dmg -ov -format UDZO "$out"
+            hdiutil create -volname "GallaGuru" -srcfolder dmg -ov -format UDZO "$out"
           else
-            out=3SVerse-POS-Linux-x64.AppImage
+            out=GallaGuru-Linux-x64.AppImage
             npx electron-builder --linux AppImage --x64 --prepackaged dist/linux-unpacked --publish never -c.linux.icon=renderer/assets/icon-512.png -c.linux.category=Office
             mv dist/*.AppImage "$out"
           fi
@@ -118,7 +118,7 @@ jobs:
           set -e
           mkdir -p capapp/www && cp -r phone/* capapp/www/ && cd capapp
           echo '{"name":"threesverse-pos","version":"1.0.0","devDependencies":{"@capacitor/cli":"^6.1.2"},"dependencies":{"@capacitor/core":"^6.1.2","@capacitor/ios":"^6.1.2"}}' > package.json
-          echo '{"appId":"com.threesverse.pos","appName":"3S Verse POS","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"com.threesverse.pos","appName":"GallaGuru","webDir":"www"}' > capacitor.config.json
           npm install
           npx --yes cap add ios
           mkdir -p assets
@@ -159,5 +159,5 @@ jobs:
       - name: Package the IPA and add it to the release
         run: |
           mkdir Payload && cp -R capapp/ios/App/dd/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry 3SVerse-POS-iOS.ipa Payload
-          gh release upload "pos-v$(node -p "require('./package.json').version")" 3SVerse-POS-iOS.ipa --clobber
+          zip -qry GallaGuru-iOS.ipa Payload
+          gh release upload "pos-v$(node -p "require('./package.json').version")" GallaGuru-iOS.ipa --clobber

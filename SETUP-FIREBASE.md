@@ -11,7 +11,7 @@ This connects every till (and later your phones) to ONE live database, so a sale
 
 ## Connect the POS
 
-1. Open 3S Verse POS → **Setup → Cloud Sync (Firebase)**.
+1. Open GallaGuru → **Setup → Cloud Sync (Firebase)**.
 2. Paste the copied config into the box.
 3. Set a **Store ID** — any short word, e.g. `mainshop`. **Use the exact same Store ID on every device of this shop** (every till, and the phone app later).
 4. Click **Connect Cloud**. The top bar shows **☁️ Cloud: live**.
